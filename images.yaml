@@ -25,7 +25,7 @@ target:
     - linux/arm64/v8
 
 images:
-  - source: quay.io/ascend/vllm-ascend:v0.34.0rc1-a3-openeuler
-    target: ascend/vllm-ascend-openeuler24:v0.34.0rc1-a3-openeuler
+  - source: lmsysorg/sglang:qwen4
+    target: lmsysorg/sglang:qwen4
     multiarch: true
     split_by_arch: true
