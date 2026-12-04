@@ -22,8 +22,10 @@ target:
   namespace: tpaas-test
   platforms:
     - linux/amd64
+    - linux/arm64/v8
 
 images:
-  - source: vllm/vllm:v0.34.0
-    target: vllm/vllm:v0.34.0
+  - source: quay.io/ascend/vllm-ascend:v0.34.0rc1-a3-openeuler
+    target: ascend/vllm-ascend-openeuler24:v0.34.0rc1-a3-openeuler
     multiarch: true
+    split_by_arch: true
