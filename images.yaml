@@ -25,7 +25,7 @@ target:
     - linux/arm64/v8
 
 images:
-  - source: vllm/vllm-openai:qwen4
-    target: vllm/vllm-openai:qwen4
+  - source: quay.io/ascend/vllm-ascend:qwen4-35b-a3b
+    target: ascend/vllm-ascend:qwen4-35b-a3b
     multiarch: true
     split_by_arch: true
