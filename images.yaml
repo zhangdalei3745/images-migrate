@@ -25,7 +25,7 @@ target:
     - linux/arm64/v8
 
 images:
-  - source: lmsysorg/sglang:v1.0.0
-    target: lmsysorg/sglang:v1.0.0
+  - source: vllm/vllm-openai:qwen4
+    target: vllm/vllm-openai:qwen4
     multiarch: true
     split_by_arch: true
