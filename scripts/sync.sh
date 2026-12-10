@@ -87,6 +87,44 @@ copy_without_local_storage() {
     "docker://${target}"
 }
 
+# Harbor 侧 HTTP/2 偶发中断（stream error / INTERNAL_ERROR）会让推送半路失败，
+# 重试通常即可成功；已上传的层会被 Harbor 复用，重试远比首推快。
+# 确定性错误（标签不可变 412、鉴权失败、源不存在）重试无意义，直接失败。
+PUSH_RETRY_ATTEMPTS="${PUSH_RETRY_ATTEMPTS:-3}"
+PUSH_RETRY_DELAY="${PUSH_RETRY_DELAY:-30}"
+
+retry_push() {
+  local attempt=1
+  local delay="$PUSH_RETRY_DELAY"
+  local log
+  log=$(mktemp)
+
+  while true; do
+    # pipefail 已开启，管道退出码即推送命令的退出码；输出仍实时透传。
+    if "$@" 2>&1 | tee "$log"; then
+      rm -f "$log"
+      return 0
+    fi
+
+    if grep -qE '412 Precondition Failed|401 Unauthorized|unauthorized to access repository|manifest unknown|not found' "$log"; then
+      echo "  确定性错误（非网络抖动），重试无意义，直接失败" >&2
+      rm -f "$log"
+      return 1
+    fi
+
+    if [[ "$attempt" -ge "$PUSH_RETRY_ATTEMPTS" ]]; then
+      echo "  已重试 $PUSH_RETRY_ATTEMPTS 次仍失败" >&2
+      rm -f "$log"
+      return 1
+    fi
+
+    echo "  第 $attempt/$PUSH_RETRY_ATTEMPTS 次推送失败，${delay}s 后重试 ..." >&2
+    sleep "$delay"
+    attempt=$((attempt + 1))
+    delay=$((delay * 2))
+  done
+}
+
 report_disk_usage() {
   echo "  根分区剩余空间:"
   df -h / | sed 's/^/    /'
@@ -164,7 +202,7 @@ for ((i=0; i<COUNT; i++)); do
       continue
     fi
 
-    if copy_without_local_storage "$SOURCE" "$FULL_TARGET"; then
+    if retry_push copy_without_local_storage "$SOURCE" "$FULL_TARGET"; then
       SUCCESS+=("$SOURCE -> $FULL_TARGET (skopeo-copy)")
     else
       echo "  FAIL: registry 间复制失败（镜像不存在、无权限或网络异常）"
@@ -214,7 +252,7 @@ for ((i=0; i<COUNT; i++)); do
         continue
       fi
 
-      if docker buildx imagetools create --tag "$split_full" "${SOURCE}@${digest}"; then
+      if retry_push docker buildx imagetools create --tag "$split_full" "${SOURCE}@${digest}"; then
         SUCCESS+=("$SOURCE ($plat) -> $split_full")
       else
         FAILED+=("$SOURCE ($plat) -> $split_full")
@@ -261,7 +299,7 @@ for ((i=0; i<COUNT; i++)); do
     continue
   fi
 
-  if docker buildx imagetools create --tag "$FULL_TARGET" "${SOURCES_FOR_CREATE[@]}"; then
+  if retry_push docker buildx imagetools create --tag "$FULL_TARGET" "${SOURCES_FOR_CREATE[@]}"; then
     SUCCESS+=("$SOURCE -> $FULL_TARGET (${#SOURCES_FOR_CREATE[@]} ref)")
   else
     FAILED+=("$SOURCE -> $FULL_TARGET")
