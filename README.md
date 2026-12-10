@@ -21,6 +21,18 @@ GitHub Actions  -->  docker login harbor  -->  for each image in images.yaml:
 - **多架构源 + `split_by_arch: true`**：不重组 manifest list，而是把每个平台推到**独立的仓库**，仓库名追加 `-<arch>` 后缀（`repo-amd64:tag` / `repo-arm64:tag`）。适合目标端要按架构分开拉取的场景。
 - **未配置 `target.platforms`**：源的所有平台全部保留。
 
+### 推送失败自动重试
+
+Harbor 侧 HTTP/2 偶发中断（`stream error ... INTERNAL_ERROR / PROTOCOL_ERROR`）会让大镜像推到一半失败，
+脚本对所有推送动作（`skopeo copy`、`imagetools create`）统一包了一层重试：
+
+- 默认最多 3 次，间隔 30s → 60s 递增；已上传的层会被 Harbor 复用，重试通常比首推快得多
+- 确定性错误**不重试**，直接失败：`412 Precondition Failed`（标签不可变）、`401 Unauthorized`、`manifest unknown`、`not found`
+- 可用环境变量 `PUSH_RETRY_ATTEMPTS` / `PUSH_RETRY_DELAY` 覆盖（秒）
+
+因为 GitHub Actions 不做并发限制，同时触发多个 run 会互相抢 Harbor 带宽、显著提高中断概率；
+批量同步多个大镜像时建议等上一个 run 结束再合并下一个。
+
 ## 一次性准备
 
 在 GitHub 仓库 `Settings -> Secrets and variables -> Actions` 添加：
