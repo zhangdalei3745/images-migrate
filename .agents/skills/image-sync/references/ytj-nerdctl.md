@@ -7,7 +7,8 @@
 - Docker：19.03.15，Docker Root Dir `/export/docker`，overlay2
 - containerd：Docker 内置，版本 `ea765ab`，socket
   `/var/run/docker/containerd/containerd.sock`
-- 初始状态：没有 `nerdctl`，也没有独立 `containerd` 服务
+- 初始状态（bootstrap 前）：没有 `nerdctl`，也没有独立 `containerd` 服务；
+  bootstrap 后 `/usr/local/bin/nerdctl` 为 1.7.7
 - 根分区：约 173 GB 可用
 - 网络：`quay.io` 可达；`registry-1.docker.io` 直连超时；Harbor 可达
 - Harbor 认证：`/root/.docker/config.json` 中已有 `hub.jdcloud.com`；
