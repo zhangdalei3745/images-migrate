@@ -83,20 +83,6 @@ Harbor 侧 HTTP/2 偶发中断（`stream error ... INTERNAL_ERROR / PROTOCOL_ERR
    docker pull harbor.example.com/library/nginx:1.25
    ```
 
-## AI Skill：GitHub Actions 或 ytj nerdctl 直传
-
-仓库内置镜像同步 skill：`.agents/skills/image-sync/SKILL.md`（Claude Code 通过
-`.claude/skills/image-sync` 软链使用）。Agent 会根据用户要求选择路线：
-
-- **GitHub Actions**：`scripts/sync-github.sh` 自动改 `images.yaml`、提 PR、合并、
-  等 workflow、失败重跑并校验目标 manifest。
-- **SSH ytj + nerdctl**：`scripts/sync-ytj.sh` 在 ytj 上直接
-  `pull -> tag -> push`，支持单平台、按平台拆仓库、全平台；带分阶段重试和目标
-  digest 校验。首次使用先跑 `scripts/bootstrap-ytj-nerdctl.sh` 安装 nerdctl 1.7.7。
-
-两条路线都不会把凭据写入仓库；重试耗尽后会明确报告失败阶段与日志，不会把
-“已提交/已 push”当作“同步完成”。
-
 ## 命名规则
 
 最终地址 = `<registry>/<namespace>/<target_path>`
